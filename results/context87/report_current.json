@@ -2,6 +2,6 @@
   "report": "reports/final/PR02-01_REPORT.md",
   "word": "reports/final/PR02-01_REPORT.docx",
   "manifest": "reports/final/report_manifest.json",
-  "manifest_sha256": "e5084f57e84e9a5073359e755be2abf75accedc8b475df001002576270d55ac7",
+  "manifest_sha256": "e86eb3edb897f0fc05fd7effaec15be8a6da6c3cdde920ea74c88467e5401594",
   "checks": "reports/final/report_checks.json"
 }

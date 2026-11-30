@@ -374,6 +374,7 @@ def build(output):
         source_hashes=SOURCES,figures=FIGURES,checks=checks)
     (output/'report_content.json').write_text(json.dumps(content,ensure_ascii=False,indent=2)+'\n')
     lines=['# '+content['title'],'',content['subtitle'],'',content['date'],'','项目组 '+'、'.join(content['members']),'']
+    lines += ['[后续补充实验（2026年11月30日）](../ROBUSTNESS_CONTROLS.md)', '']
     for s in sections:
         lines+=['## '+s['title'],'']
         for b in s['blocks']:

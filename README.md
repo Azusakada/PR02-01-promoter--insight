@@ -4,13 +4,14 @@
 
 ## 研究报告
 
+- [补充实验：模型排名与 −10 区域对照](reports/ROBUSTNESS_CONTROLS.md)
 - [完整研究报告](reports/final/PR02-01_REPORT.md)
 - [可编辑Word报告](reports/final/PR02-01_REPORT.docx)
 - [可编辑答辩PPT](reports/defense/PR02-01_DEFENSE.pptx)
 - [数据与实验状态](reports/PROJECT_STATUS.md)
 - [正则化与稳健性结果](reports/PROJECT_REFINEMENT_20261014.md)
 
-报告与答辩PPT采用相同的修订实验结果，包含性能比较、区域归因、消融、计算突变、跨物种迁移及RQ1—RQ3的回答。PPT共19页，其中16页正文、3页备查。历史材料见文末版本索引。
+10月14日的报告与答辩PPT采用相同的修订实验结果，包含性能比较、区域归因、消融、计算突变、跨物种迁移及RQ1—RQ3的回答。PPT共19页，其中16页正文、3页备查。11月30日的补充实验独立列出四组基因组划分、组成匹配窗口、打乱标签的对照模型及跨物种配对比较。历史材料见文末版本索引。
 
 ## 主要结果
 
@@ -26,6 +27,8 @@
 | 继续加入归因区域 A3 | 0.1144 | 0.3094 |
 
 区域分组的1,998条评价序列与train/dev之间的双链窗口重叠为零，A1的平均R²为0.1162。−10区域在三个CNN种子中保持描述性富集，具体Top-k位点的一致性较低。高归因位点的替换对CNN输出更敏感；变体结果属于计算证据。跨物种100组few-shot冻结CNN的五次抽样Spearman为0.2075±0.0162，未显示相对zero-shot的稳定收益。
+
+补充实验汇总的四次基因组区域划分中，k-mer 与 CNN 融合的 R² 为 0.081–0.130，四次都高于单独使用 k-mer 或 CNN。加入全部特征后的差值区间四次均跨过零。−10 区域在组成匹配和标签打乱对照后仍有信号，单点替换法比积分梯度法更稳定。[补充实验与区间估计](reports/ROBUSTNESS_CONTROLS.md)
 
 ## 数据与坐标
 
@@ -59,6 +62,7 @@ python -m pr02 m4 --stage verify
 | 正则化与稳健性实验 | `runs/m4_refinement_20261014_v2/` |
 | 修订协议 | [m4_refinement_v2.json](configs/m4_refinement_v2.json) |
 | 实验接口 | [M4_REFINEMENT_V2.md](contracts/M4_REFINEMENT_V2.md) |
+| 补充实验的逐样本结果与核验 | [robustness_v1](results/context87/robustness_v1/) |
 | 当前结果索引 | `results/context87/refinement_current.json` |
 | 当前报告索引 | `results/context87/report_current.json` |
 | 当前答辩PPT索引 | `results/context87/presentation_current.json` |

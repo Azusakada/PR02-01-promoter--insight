@@ -1,0 +1,9 @@
+{
+  "refinement": "configs/m4_refinement_v2.json",
+  "additional_partition_seeds": [20261130, 20261201, 20261202],
+  "label_permutation_seeds": [731, 947, 1187],
+  "matched_region": "-10",
+  "window_match": "full A,C,G,T count L1 minimum; all ties equally weighted within parent; disjoint from target",
+  "primary_top_k": 5,
+  "sensitivity_top_k": 10
+}

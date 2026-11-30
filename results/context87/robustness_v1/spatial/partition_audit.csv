@@ -1,0 +1,5 @@
+split_seed,train,dev,evaluation,evaluation_blocks,test_excluded,boundary_excluded,crossing_window_count
+20261014,5985,2003,1998,47,1774,49,0
+20261130,5899,2132,1955,47,1774,49,0
+20261201,5944,2092,1950,47,1774,49,0
+20261202,5885,2092,2009,47,1774,49,0

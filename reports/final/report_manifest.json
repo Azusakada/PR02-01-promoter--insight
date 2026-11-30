@@ -86,11 +86,11 @@
     "runs/m4_complete_20261014_v1/release_manifest.json": "95248695933e5f4e8ceb4aa1cc18cf3875e9dd640b96db7b2913d71778ed4a65"
   },
   "artifacts": {
-    "README.md": "6b9de8dc630942c5469165b328f966003ac0399cbe9a5fcbac6bb8d8c3e04ac6",
+    "README.md": "1979b2d933eabab417be8a3e62a64654d307f59fb59e6c15dfcf1e9ef4593498",
     "reports/PROJECT_REFINEMENT_20261014.md": "589be18e747099c8678393ca5325d4f9d309897364f2ea96a8649344920737b4",
-    "reports/PROJECT_STATUS.md": "48feb28605dab784eb4d4e84c4e660a0161f22e101e23e543473b9fcf2f1f909",
+    "reports/PROJECT_STATUS.md": "51e4e31e739bd38ed3d31ba50e6465b4c368fac943bdc4d4766e83b7275d78d1",
     "reports/final/PR02-01_REPORT.docx": "524dacd5e15b6e19d69da418017e2c36685b6ad44cc4c4be0dd90731b7c0dea4",
-    "reports/final/PR02-01_REPORT.md": "48a61a04c9c999ed665f01a155330a899f7be378d2482465e81d51d15989786e",
+    "reports/final/PR02-01_REPORT.md": "8fcae657dc179fe22947e3b13cbbe5f1f707725689011a09973b6f0dcff0122f",
     "reports/final/figures/01_training_distribution.png": "7cac600ed69826dffd44be684458fce2c3d1dbf7ed9fad4e2da96c06db2880a9",
     "reports/final/figures/01_training_distribution.svg": "994eb19f5c45ccbb7ac5ec339226ab72bc39e8e11ba19c24ca405fa867b587af",
     "reports/final/figures/02_model_comparison.png": "ba1da490d2e3c5952d8bf7eea1c993573d6909492e6294c15d86ad98f6f9b057",
@@ -114,7 +114,7 @@
     "reports/final/report_content.json": "63b9d337f15177099eae7f778ce25cac7862e7209f34c6cc976406797eb24d78",
     "requirements_report.txt": "d5eb9478fe74bcecd7a31b34098f0316b9beab512c22daa9aef87aa1496cc1f1",
     "scripts/build_course_docx.py": "80949accc66aff39814771c75d4a44568624d9cfe85d117770c364bd04bf5d5b",
-    "scripts/build_course_report.py": "00d1fb62a1edc0633a0e20bc145007024249862ce3d04fcc6e476a5e34d395ac",
+    "scripts/build_course_report.py": "078fe941955025921be7a94f0102e5155d5a38cae0c02e1098b18ebb0d74ebae",
     "scripts/verify_course_report.py": "e45af6cb755f25055a072af8c27365951954614aafee7aa3ac8e447d62ece528"
   }
 }
