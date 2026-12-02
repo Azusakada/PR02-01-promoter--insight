@@ -15,7 +15,7 @@ def run(cfg, protocol):
     attrs = read_table(root/'attribution/attributions.tsv'); values = {}
     for r in attrs: values.setdefault((r['sample_id'], r['method']), np.zeros(87))[int(r['position_0based'])] = float(r['score_log10'])
     ids = sorted({sid for sid, method in values}); states = {}
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:
         for line in f:
             state = json.loads(line); states[state['sample_id']] = state
     region_rows = []; overlap = []; consistency = []
@@ -66,5 +66,5 @@ def run(cfg, protocol):
     write_table(directory/'consistency_summary.csv', agreement); write_table(directory/'consistency_cases.csv', chosen)
     finish(directory, cfg, dict(random_topk_repeats=protocol['bootstrap_repeats'], random_seed=seeds(protocol)[0], n_parent=len(ids),
         case_rule='3 lowest and 3 highest top5 Jaccard; ties sample_id', interpretation='Model explanation and assumed/inferred windows, not experimentally labeled binding sites'),
-        [root/'attribution/attributions.tsv', ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl'])
+        [root/'attribution/attributions.tsv', ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl'])
     return directory

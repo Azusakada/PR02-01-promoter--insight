@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import copy
 import importlib.metadata
 import json
@@ -30,7 +31,7 @@ METHODS=('knn','ridge','svr','cnn','thermo')
 def path(cfg,kind):
     run_id=cfg['runs'][kind]
     require(bool(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,100}',run_id)),'Invalid run ID')
-    return ROOT/'runs'/run_id
+    return ROOT/'results/runs'/run_id
 
 
 def fresh(directory):
@@ -52,13 +53,13 @@ def masks(rows):
 
 
 def input_hashes(cfg):
-    return {cfg[k]:sha(ROOT/cfg[k]) for k in ('samples','splits','label_transform')}
+    return {cfg[k]:sha(layout_path(cfg[k], root=ROOT)) for k in ('samples','splits','label_transform')}
 
 
 def code_hashes():
-    files=[*sorted((ROOT/'pr02/context87').glob('*.py')), ROOT/'pr02/__main__.py',
-           ROOT/'CNN/pr02_cnn/model.py',ROOT/'thermo/tools/regseq2/promoter_calculator.py',
-           ROOT/'thermo/tools/regseq2/free_energy_coeffs.npy',ROOT/'thermo/tools/regseq2/model_intercept.npy']
+    files=[*sorted((ROOT/'pr02/context87').glob('*.py')), ROOT/'pr02/__main__.py', ROOT/'pr02/paths.py',
+           ROOT/'models/CNN/pr02_cnn/model.py',ROOT/'models/thermo/tools/regseq2/promoter_calculator.py',
+           ROOT/'models/thermo/tools/regseq2/free_energy_coeffs.npy',ROOT/'models/thermo/tools/regseq2/model_intercept.npy']
     return {p.relative_to(ROOT).as_posix():sha(p) for p in files}
 
 
@@ -142,7 +143,7 @@ def run_ml(cfg,kind):
 
 
 def cnn_class():
-    sys.path.insert(0,str(ROOT/'CNN'))
+    sys.path.insert(0,str(ROOT/'models/CNN'))
     from pr02_cnn.model import PromoterCNN
     return PromoterCNN
 

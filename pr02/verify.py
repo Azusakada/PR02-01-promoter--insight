@@ -19,13 +19,13 @@ def check_prediction_sources(cfg, paths, frames):
     import yaml
     cnn = yaml.safe_load(resolve(cfg['cnn_config']).read_text(encoding='utf-8-sig'))
     expected = {
-        'knn_physchem_full': (cfg['runs']['knn'], ROOT/'runs'/cfg['runs']['knn']/'predictions_knn_val.csv'),
-        'thermo_regseq2': (cfg['runs']['thermo'], ROOT/'runs'/cfg['runs']['thermo']/'predictions/thermo_val_calibrated.csv'),
+        'knn_physchem_full': (cfg['runs']['knn'], ROOT/'results/runs'/cfg['runs']['knn']/'predictions_knn_val.csv'),
+        'thermo_regseq2': (cfg['runs']['thermo'], ROOT/'results/runs'/cfg['runs']['thermo']/'predictions/thermo_val_calibrated.csv'),
         'cnn_1d': (cnn['run_id'], resolve(cnn['output_dir'])/'validation/predictions_cnn.csv'),
     }
     for kind in ['ridge','svr']:
         if kind in cfg['runs']:
-            directory=ROOT/'runs'/cfg['runs'][kind]
+            directory=ROOT/'results/runs'/cfg['runs'][kind]
             manifest=read_json(directory/'model_manifest.json')
             expected[manifest['method_name']]=(cfg['runs'][kind],directory/f'predictions_{kind}_val.csv')
     v.require(len(paths)==len(expected),'Prediction plan must include exactly the configured methods')
@@ -43,7 +43,7 @@ def check_prediction_sources(cfg, paths, frames):
 
 def check_analysis(directory):
     """Use the standalone numeric verifier without changing published artifacts."""
-    completed=subprocess.run([sys.executable,str(ROOT/'analysis_m2m3/verify_run.py'),str(directory)],
+    completed=subprocess.run([sys.executable,str(ROOT/'experiments/analysis_m2m3/verify_run.py'),str(directory)],
                              cwd=ROOT,check=True,capture_output=True,text=True,encoding='utf-8')
     return json.loads(completed.stdout)
 
@@ -63,13 +63,13 @@ def verify(cfg):
     from .thermo import INPUTS,check_execution_policy
     record('thermo_input_bundle',v.bundle_check(DATA,SPLITS,calculator_inputs=INPUTS))
     check_execution_policy(v.load_table('calculator_inputs',INPUTS))
-    knn_dir = ROOT/'runs'/cfg['runs']['knn']
-    thermo_dir = ROOT/'runs'/cfg['runs']['thermo']
-    comparison_dir = ROOT/'runs'/cfg['runs']['comparison']
+    knn_dir = ROOT/'results/runs'/cfg['runs']['knn']
+    thermo_dir = ROOT/'results/runs'/cfg['runs']['thermo']
+    comparison_dir = ROOT/'results/runs'/cfg['runs']['comparison']
     cnn_path = next(p for p,rows in zip(paths,frames) if rows[0]['method_name']=='cnn_1d')
     cnn_dir = cnn_path.parent.parent
     directories=[knn_dir,thermo_dir,cnn_dir,cnn_dir/'validation',comparison_dir]
-    directories.extend(ROOT/'runs'/cfg['runs'][kind] for kind in ['ridge','svr'] if kind in cfg['runs'])
+    directories.extend(ROOT/'results/runs'/cfg['runs'][kind] for kind in ['ridge','svr'] if kind in cfg['runs'])
     for directory in directories:
         record('run_manifest:'+directory.name,v.run_check(directory/'run_manifest.json',ROOT))
     for path in paths: record('prediction_bundle:'+path.relative_to(ROOT).as_posix(),v.bundle_check(DATA,SPLITS,transform=TRANSFORM,predictions=path))
@@ -118,7 +118,7 @@ def verify(cfg):
         for name,detail in verify_models(cfg,frames): record(name,detail)
 
     # CNN checks use the actual frozen checkpoint and all validation sequences.
-    sys.path.insert(0,str(ROOT/'CNN'))
+    sys.path.insert(0,str(ROOT/'models/CNN'))
     import torch
     from pr02_cnn.common import ModelArtifact
     from pr02_cnn.predict import load_model
@@ -161,22 +161,22 @@ def verify(cfg):
         v.require(all(f['visual_check_status']=='pass' for f in figures),'Analysis figures need manual review before publication: '+str(directory))
         if name=='errors':
             meta=read_json(directory/'run_manifest.json')
-            input_paths={entry['path'] for entry in meta['inputs']}
-            v.require(set(cfg['validation_predictions'])<=input_paths,'Error analysis uses stale model predictions')
+            input_paths={resolve(entry['path']) for entry in meta['inputs']}
+            v.require({resolve(path) for path in cfg['validation_predictions']}<=input_paths,'Error analysis uses stale model predictions')
             v.require(all(f['n_samples']==len(common) for f in figures),'Error figure comparison count mismatch')
             error_ids=read_table(directory/'source_tables/common_eval_ids.tsv',delimiter='\t')
             metric_ids={m['comparison_set_id'] for m in metric_table}
             v.require(any(r['comparison_set_id'] in metric_ids for r in error_ids),'Error analysis comparison identity mismatch')
         record('analysis_artifacts_and_visual_review:'+name,detail)
         record('analysis_numeric_verification:'+name,check_analysis(directory))
-    current_index = ROOT/'results/current.json'
+    current_index = ROOT/'results/legacy50_current.json'
     if current_index.exists():
         registry = read_json(current_index)
         if registry['comparison_run_id']==cfg['runs']['comparison']:
-            v.require({entry['original']['path'] for entry in registry['predictions']}==set(cfg['validation_predictions']),
+            v.require({resolve(entry['original']['path']) for entry in registry['predictions']}=={resolve(path) for path in cfg['validation_predictions']},
                       'Current registry and project prediction paths disagree')
-            v.require({entry['path'] for entry in registry.get('analysis',[])}==
-                      {resolve(path).relative_to(ROOT).as_posix()+'/run_manifest.json'
+            v.require({resolve(entry['path']) for entry in registry.get('analysis',[])}==
+                      {resolve(path)/'run_manifest.json'
                        for path in cfg.get('analysis_runs',{}).values()},
                       'Current registry and project analysis paths disagree')
         entries = [registry[key] for key in ['data','splits','label_transform','comparison_manifest','validation']]

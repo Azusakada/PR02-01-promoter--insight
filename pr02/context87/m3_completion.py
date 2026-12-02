@@ -1,6 +1,7 @@
 """Close M3 analysis gaps using frozen predictions; no model training or test scoring."""
 from __future__ import annotations
 
+from pr02.paths import relocated_hashes, repo_path as layout_path
 import importlib.metadata
 import io
 import platform
@@ -334,7 +335,7 @@ KNN 使用距离权重，训练样本以自身为零距离邻居，训练 R²=1 
 
 def analyze(cfg, output=DEFAULT_OUTPUT):
     output = repo_path(output)
-    require(output.is_relative_to(ROOT/'runs') and output != ROOT/'runs', 'Use a named run under runs/')
+    require(output.is_relative_to(ROOT/'results/runs') and output != ROOT/'results/runs', 'Use a named run under runs/')
     require(not output.exists() or not any(output.iterdir()), 'Use a new run ID; existing output: '+str(output))
     validate(cfg); before = completion_inputs(cfg); tables, params = numeric_tables(cfg)
     require(completion_inputs(cfg) == before, 'Frozen inputs changed during analysis')
@@ -411,12 +412,12 @@ def independent_check(output):
 
 def verify(cfg, output=DEFAULT_OUTPUT, visual=False):
     output = repo_path(output); meta = read_json(output/'run_manifest.json')
-    require(meta['task_id'] == 'pr02-ecoli87-m3-completion' and meta['config'] == cfg and meta['input_hashes'] == completion_inputs(cfg), 'M3 config/input binding changed')
+    require(meta['task_id'] == 'pr02-ecoli87-m3-completion' and meta['config'] == cfg and relocated_hashes(meta['input_hashes']) == completion_inputs(cfg), 'M3 config/input binding changed')
     require(meta['fit_subsets'] == meta['selection_subsets'] == [] and meta['evaluation_subsets'] == ['train', 'val']
             and meta['test_metrics_enabled'] is False, 'M3 fit/test policy changed')
     for name, expected in meta['code_hashes'].items():
-        if sha(ROOT/name) != expected:
-            snapshot = ROOT/'reports/source_snapshots'/(expected+Path(name).suffix)
+        if sha(layout_path(name, root=ROOT)) != expected:
+            snapshot = ROOT/'results/reports/source_snapshots'/(expected+Path(name).suffix)
             require(snapshot.is_file() and sha(snapshot) == expected, 'Missing executed source snapshot: '+name)
     for name, expected in meta['artifacts'].items():
         p = (output/name).resolve(); require(p.is_relative_to(output) and sha(p) == expected, 'M3 artifact changed: '+name)

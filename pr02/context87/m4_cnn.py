@@ -1,5 +1,6 @@
 """Predeclared four configurations x three seeds, with fixed representative seed."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import copy
 import json
 import shutil
@@ -47,7 +48,7 @@ def run(cfg, protocol):
             current['cnn']['model'].update(pooled_length=pooling, dropout=dropout)
             current['cnn']['training']['weight_decay'] = decay
             print(f'M4 CNN {condition} seed={seed}', flush=True)
-            old = ROOT/'runs'/cfg['runs']['cnn']
+            old = ROOT/'results/runs'/cfg['runs']['cnn']
             reusable = (condition == 'C0' and seed == cfg['seed'] and current == cfg
                         and (old/'run_manifest.json').exists()
                         and read_json(old/'run_manifest.json').get('config') == current)
@@ -78,7 +79,7 @@ def run(cfg, protocol):
     winner = min(protocol['cnn_configurations'], key=lambda c: np.mean([r['val_mse_log10'] for r in all_search if r['condition'] == c]))
     chosen = {str(seed): (root/f'{winner}_s{seed}').relative_to(ROOT).as_posix() for seed in seeds(protocol)}
     for seed, source in chosen.items():
-        directory = ROOT/source; model, _ = load_model(directory)
+        directory = layout_path(source, root=ROOT); model, _ = load_model(directory)
         bundle(root/f'features_s{seed}', embedding(model, x), rows, 'supervised_cnn_pooled', cfg,
                dict(source_run=source, checkpoint_sha256=__import__('hashlib').sha256((directory/'model.pt').read_bytes()).hexdigest(),
                     fit_subset='train', seed=int(seed), pooling=model.pool.output_size))

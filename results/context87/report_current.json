@@ -1,7 +1,7 @@
 {
-  "report": "reports/final/PR02-01_REPORT.md",
-  "word": "reports/final/PR02-01_REPORT.docx",
-  "manifest": "reports/final/report_manifest.json",
-  "manifest_sha256": "e86eb3edb897f0fc05fd7effaec15be8a6da6c3cdde920ea74c88467e5401594",
-  "checks": "reports/final/report_checks.json"
+  "report": "results/reports/final/PR02-01_REPORT.md",
+  "word": "results/reports/final/PR02-01_REPORT.docx",
+  "manifest": "results/reports/final/report_manifest.json",
+  "manifest_sha256": "92f0f1c8fe873b5ae26fbd1673551b161d34869d3053c6e636557a850448b2f1",
+  "checks": "results/reports/final/report_checks.json"
 }

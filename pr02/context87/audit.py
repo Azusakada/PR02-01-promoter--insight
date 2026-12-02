@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import json
 
 import joblib
@@ -11,7 +12,7 @@ from .features import encode, kmers, physchem
 
 
 def reproduce(cfg,output):
-    output=ROOT/output if not output.is_absolute() else output
+    output=layout_path(output, root=ROOT) if not output.is_absolute() else output
     require(output.resolve().is_relative_to(ROOT),'Rebuild destination must remain inside repository')
     build(output)
     from .data import BASE
@@ -31,9 +32,9 @@ def verify(cfg,visual=False):
         require(meta['config']==cfg and meta['input_hashes']==input_hashes(cfg),'Run is bound to a different configuration/dataset: '+kind)
         require(meta['train_ids_sha256']==train_hash and meta['test_metrics_enabled'] is False,'Invalid fit identity/test policy')
         for name,expected in meta['code_hashes'].items():
-            current=ROOT/name
+            current=layout_path(name, root=ROOT)
             if sha(current)!=expected:
-                snapshot=ROOT/'reports/source_snapshots'/(expected+current.suffix)
+                snapshot=ROOT/'results/reports/source_snapshots'/(expected+current.suffix)
                 require(snapshot.exists() and sha(snapshot)==expected,'Missing exact executed source snapshot: '+name)
         for name,expected in meta['artifacts'].items(): require(sha(directory/name)==expected,'Artifact hash mismatch: '+kind+'/'+name)
         results.append(kind+'_artifacts')

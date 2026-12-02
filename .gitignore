@@ -1,12 +1,14 @@
+.DS_Store
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 .pr02_cache/
-work/
-CNN/runs/
-runs/
+/work/
 *.tmp
 
-# Legacy standalone outputs; register accepted runs explicitly.
-analysis_m2m3/runs/
-thermo/results/
+# Generated runs stay local unless selected for a release.
+/results/runs/
+/models/CNN/runs/
+/models/thermo/results/
+/experiments/analysis_m2m3/runs/

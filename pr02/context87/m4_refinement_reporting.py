@@ -1,5 +1,6 @@
 """Run-local review and figures; never rebuild or publish presentation materials."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -70,7 +71,7 @@ def build(cfg,protocol):
     ax.set(xlabel='Target training sequence groups',ylabel='Target test Spearman',title=f"{len(protocol['transfer_draw_seeds'])} predeclared nested training-group draws; same historical test");ax.legend(fontsize=8)
     save('06_transfer_training_draws',fig,['transfer_stability/summary.csv'],'误差线表示训练组抽样的标准差；每次抽样的目标test序列组bootstrap区间另存metrics.csv。目标test曾被使用，未称为新盲测。')
     write_json(directory/'figure_manifest.json',dict(figures=records,n_figures=len(records)))
-    finish(directory,cfg,dict(n_figures=len(records),visual_review='pending'),[ROOT/p for row in records for p in row['source_tables']])
+    finish(directory,cfg,dict(n_figures=len(records),visual_review='pending'),[layout_path(p, root=ROOT) for row in records for p in row['source_tables']])
     def f(v):return f'{float(v):.4f}' if v not in ('',None) else '未定义'
     def table(headers,rows):return ['| '+' | '.join(headers)+' |','| '+' | '.join(['---']*len(headers))+' |']+['| '+' | '.join(map(str,r))+' |' for r in rows]+['']
     lines=['# PR02-01 项目完善核验','','本轮是实验修订与质量检查，项目最终内容待确认。PPT、Word及旧版正式报告保持原版本。',

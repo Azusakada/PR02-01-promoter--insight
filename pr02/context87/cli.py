@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+from pr02.paths import repo_path
+
 from .data import BASE, ROOT, load, read_json, require, validate, write_json
 from .experiment import METHODS, evaluate, fresh, path, run_cnn, run_ml, run_thermo
 
@@ -20,40 +22,40 @@ def main(argv=None):
     cmd=sub.add_parser('rebuild-data'); cmd.add_argument('--output',type=Path,required=True)
     cmd=sub.add_parser('new-run'); cmd.add_argument('--tag',required=True)
     cmd=sub.add_parser('m4',help='Formal M4 experiments and verification, separate from frozen M3 runs')
-    cmd.add_argument('--protocol',type=Path,default=ROOT/'configs/m4_protocol_v1.json')
+    cmd.add_argument('--protocol',type=Path,default=ROOT/'experiments/configs/m4_protocol_v1.json')
     cmd.add_argument('--stage',choices=['all','ml','dna','cnn','attribution','mutation','ablation','transfer','evaluate','figures','report','acknowledge','verify'],default='all')
     cmd.add_argument('--reviewed',nargs='+',default=None,help='Figure IDs actually inspected; only for acknowledge')
     cmd.add_argument('--dna-model-dir',type=Path,default=None,help='Optional local snapshot of the pinned official model')
     cmd.add_argument('--device',choices=['cpu','mps','cuda'],default='cpu',help='Frozen DNA encoder inference device')
     cmd=sub.add_parser('m4-refine',help='Versioned regularization, genomic-group control and stability checks; leaves PPT unchanged')
-    cmd.add_argument('--protocol',type=Path,default=ROOT/'configs/m4_refinement_v2.json')
+    cmd.add_argument('--protocol',type=Path,default=ROOT/'experiments/configs/m4_refinement_v2.json')
     cmd.add_argument('--stage',choices=['all','regularization','grouped','attribution','transfer','report','acknowledge','verify','publish'],default='all')
     cmd.add_argument('--reviewed',nargs='+',default=None,help='Every refinement figure ID actually inspected')
     for command in ['analyze-m2m3', 'verify-m2m3', 'acknowledge-m2m3', 'publish-m2m3']:
         cmd=sub.add_parser(command)
-        cmd.add_argument('--output',type=Path,default=Path('runs/ecoli87_m2m3_20261013_v1'))
+        cmd.add_argument('--output',type=Path,default=Path('results/runs/ecoli87_m2m3_20261013_v1'))
         if command=='acknowledge-m2m3':
             cmd.add_argument('--reviewed',nargs='+',required=True,help='All ten figure IDs actually inspected by the operator')
     for command in ['complete-m3', 'verify-m3-completion', 'acknowledge-m3-completion', 'publish-m3-completion']:
         cmd=sub.add_parser(command)
-        cmd.add_argument('--output',type=Path,default=Path('runs/ecoli87_m3_completion_20261013_v1'))
+        cmd.add_argument('--output',type=Path,default=Path('results/runs/ecoli87_m3_completion_20261013_v1'))
         if command=='acknowledge-m3-completion':
             cmd.add_argument('--reviewed',nargs='+',required=True,help='All five M3 completion figure IDs actually inspected')
-    args=parser.parse_args(argv); cfg=read_json(args.config)
+    args=parser.parse_args(argv); cfg=read_json(repo_path(args.config))
     try:
         load(cfg)
         if args.command=='m4':
             from .m4_pipeline import run
-            result=run(cfg,read_json(args.protocol),args.stage,args.dna_model_dir,args.device,reviewed=args.reviewed)
+            result=run(cfg,read_json(repo_path(args.protocol)),args.stage,args.dna_model_dir,args.device,reviewed=args.reviewed)
             print(json.dumps(result,ensure_ascii=False,indent=2) if isinstance(result,dict) else result)
         elif args.command=='m4-refine':
             from .m4_refinement import run
-            result=run(cfg,read_json(args.protocol),args.stage,reviewed=args.reviewed)
+            result=run(cfg,read_json(repo_path(args.protocol)),args.stage,reviewed=args.reviewed)
             print(json.dumps(result,ensure_ascii=False,indent=2) if isinstance(result,dict) else result)
         elif args.command=='new-run':
             require(bool(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,40}',args.tag)),'Invalid experiment tag')
             new=copy.deepcopy(cfg); new['runs']={k:f'ecoli87_{k}_{args.tag}' for k in cfg['runs']}
-            dest=ROOT/'configs'/f'project_ecoli87_{args.tag}.json'
+            dest=ROOT/'experiments/configs'/f'project_ecoli87_{args.tag}.json'
             require(not dest.exists(),'Configuration already exists'); write_json(dest,new); print(dest)
         elif args.command=='validate-data': print(json.dumps(validate(cfg),ensure_ascii=False,indent=2))
         elif args.command=='rebuild-data':
@@ -105,7 +107,7 @@ def main(argv=None):
                 explain(cfg); mutate(cfg); ablate(cfg); transfer(cfg)
             from .audit import verify
             proof=verify(cfg); write_json(ROOT/'results/context87/verification.json',proof)
-            print('Completed. View runs/'+cfg['runs']['analysis']+'/figures, then acknowledge-figures and publish.')
+            print('Completed. View results/runs/'+cfg['runs']['analysis']+'/figures, then acknowledge-figures and publish.')
     except (ValueError,OSError,RuntimeError) as exc:
         parser.exit(2,f'PR02 failed: {exc}\n')
 

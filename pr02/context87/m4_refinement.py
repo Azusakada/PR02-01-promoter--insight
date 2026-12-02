@@ -1,6 +1,7 @@
 """Controlled M4 revision, preserving the original benchmark and presentation."""
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import copy
 import joblib
 import numpy as np
@@ -13,8 +14,8 @@ from .m4_ml_dnalm import fit_head
 
 
 def baseline(protocol):
-    path = ROOT/protocol['baseline']
-    require(path.resolve().is_relative_to((ROOT/'runs').resolve()), 'Baseline must be inside runs/')
+    path = layout_path(protocol['baseline'], root=ROOT)
+    require(path.resolve().is_relative_to((ROOT/'results/runs').resolve()), 'Baseline must be inside runs/')
     return path
 
 

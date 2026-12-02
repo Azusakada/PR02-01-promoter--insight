@@ -1,5 +1,6 @@
 """Reproducible M4 entry point and model adapters, separate from frozen M3 runs."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 from pathlib import Path
 import joblib
 import numpy as np
@@ -19,13 +20,13 @@ def write_model_refs(cfg, protocol):
                      else (source/'hyperparameter_search.csv').relative_to(ROOT).as_posix())
         write_json(folder/(kind+'.json'),ref)
     for seed,run in selected['runs'].items():
-        source=ROOT/run
+        source=layout_path(run, root=ROOT)
         write_json(folder/f'cnn_s{seed}.json',dict(model_kind='cnn',method_name='cnn',run_id=run,
             checkpoint_path=(source/'model.pt').relative_to(ROOT).as_posix(),checkpoint_sha256=sha(source/'model.pt'),
             model_config_path=(source/'config.json').relative_to(ROOT).as_posix(),transform_path=cfg['label_transform'],
             input_hashes=input_hashes(cfg),path_base='repository',seed=int(seed),input_lengths=[87,61],
             predictor_entry='pr02.context87.m4_pipeline:predict_log10'))
-    source=ROOT/'runs'/cfg['runs']['thermo']
+    source=ROOT/'results/runs'/cfg['runs']['thermo']
     write_json(folder/'thermo.json',dict(model_kind='thermo',method_name='thermo',run_id=cfg['runs']['thermo'],
         checkpoint_path=(source/'calibration.json').relative_to(ROOT).as_posix(),checkpoint_sha256=sha(source/'calibration.json'),
         path_base='repository',model_config_path='project_config.json',transform_path=(source/'calibration.json').relative_to(ROOT).as_posix(),
@@ -35,7 +36,7 @@ def write_model_refs(cfg, protocol):
 def predict_log10(sequences, model_ref):
     """Predict from an explicit repository-relative model reference, never implicit latest."""
     if not isinstance(model_ref, dict): model_ref = read_json(model_ref)
-    checkpoint = ROOT/model_ref['checkpoint_path']
+    checkpoint = layout_path(model_ref['checkpoint_path'], root=ROOT)
     require(sha(checkpoint) == model_ref['checkpoint_sha256'], 'Model checksum mismatch')
     kind = model_ref['model_kind']
     if kind in ('ridge', 'svr'):

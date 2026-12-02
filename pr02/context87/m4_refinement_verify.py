@@ -1,5 +1,6 @@
 """Reload refined predictors and independently check fit cohorts and score tables."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import json
 import joblib
 import numpy as np
@@ -90,7 +91,7 @@ def verify(cfg,protocol,visual=True):
     y=np.array([float(r['target_log10']) for r in rows]);seq=[r['sequence'] for r in rows];ids=[r['sample_id'] for r in rows]
     xk=kmers(seq,protocol['group_kmer_k']).astype(np.float32);xd=read_bundle(old/'dna_features',ids)
     representations={'kmer_ridge':xk,'dnabert2_ridge':xd,'knn':physchem(seq),'linear_svr':xk}
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:states={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:states={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
     representations['thermo']=np.array([[np.log10(states[r['sample_id']])] for r in rows])
     group_records=read_table(directory/'metrics.csv')
     require(len(group_records)==6+4*len(seeds(protocol)),'Missing grouped model scores')
@@ -133,7 +134,7 @@ def verify(cfg,protocol,visual=True):
     for seed in seeds(protocol):
         with np.load(directory/f's{seed}/scores.npz',allow_pickle=False) as z:
             require(z['sample_ids'].tolist()==ids and z['ig'].shape==(len(ids),87) and np.isfinite(z['ism']).all(),'Attribution matrix identity mismatch')
-            model=log_model(ROOT/selected['runs'][str(seed)]);difference=cnn_predict(model,x)-cnn_predict(model,np.full_like(x,.25))
+            model=log_model(layout_path(selected['runs'][str(seed)], root=ROOT));difference=cnn_predict(model,x)-cnn_predict(model,np.full_like(x,.25))
             require(np.allclose(z['ig'].sum(1)-difference,z['errors'],atol=2e-6),'IG completeness mismatch')
             require(float(np.abs(z['errors']).max())<.02,'IG completeness error exceeds predeclared tolerance')
             matrices[seed,'integrated_gradients']=np.abs(z['ig']);matrices[seed,'ism_mean_absolute']=np.abs(z['ism'])
@@ -155,7 +156,7 @@ def verify(cfg,protocol,visual=True):
     require(split==read_table(old/'protocol/target_split.tsv'),'Target split changed')
     assignment=np.array([r['split'] for r in split]);groups=np.array([r['sequence_group'] for r in target]);yt=np.array([float(r['target_log10']) for r in target]);test=assignment=='test'
     k=read_json(old/'ml/ridge/selected_parameters.json')['k'];xk=kmers([r['sequence'] for r in target],k).astype(np.float32)
-    model,t=load_model(ROOT/selected['representative_run'],61);encoded=encode([r['sequence'] for r in target],61);xc=embedding(model,encoded)
+    model,t=load_model(layout_path(selected['representative_run'], root=ROOT),61);encoded=encode([r['sequence'] for r in target],61);xc=embedding(model,encoded)
     exported=read_table(directory/'predictions.csv');lookup={r['sample_id']:i for i,r in enumerate(target)}
     result=read_table(directory/'metrics.csv');require(len(result)==2+2*len(protocol['transfer_draw_seeds'])*len(protocol['few_shot_groups']),'Missing target draws')
     for row in result:
@@ -178,7 +179,7 @@ def verify(cfg,protocol,visual=True):
     figures=read_json(root/'figures/figure_manifest.json')
     for row in figures['figures']:
         require(sha(root/'figures'/row['png'])==row['sha256'],'Refinement figure changed')
-        for name,value in row['source_tables'].items():require(sha(ROOT/name)==value,'Figure source changed')
+        for name,value in row['source_tables'].items():require(sha(layout_path(name, root=ROOT))==value,'Figure source changed')
         if visual:require(row['visual_review']=='reviewed','Inspect and acknowledge every refinement figure')
     checks.append('source_linked_figures_and_visual_review' if visual else 'source_linked_figures_visual_review_pending')
     result=dict(status='passed' if visual else 'numerical_checks_passed_visual_pending',run_id=protocol['output'],checks=checks,

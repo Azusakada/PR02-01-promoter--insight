@@ -1,6 +1,7 @@
 """Versioned M4 data, feature and evaluation contracts (no source-test scoring)."""
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import importlib.metadata
 import json
 import hashlib
@@ -51,8 +52,8 @@ def effective_protocol(directory):
 
 
 def run_root(protocol):
-    output = ROOT / protocol['output']
-    require(output.resolve() != (ROOT/'runs').resolve() and output.resolve().is_relative_to((ROOT/'runs').resolve()), 'M4 output must be a child of repository runs/')
+    output = layout_path(protocol['output'], root=ROOT)
+    require(output.resolve() != (ROOT/'results/runs').resolve() and output.resolve().is_relative_to((ROOT/'results/runs').resolve()), 'M4 output must be a child of repository runs/')
     return output
 
 
@@ -61,8 +62,8 @@ def finish(directory, cfg, details=None, upstream=()):
     protocol = effective_protocol(directory)
     executed = code_hashes()
     for name, digest in executed.items():
-        path = ROOT/name
-        snapshot = ROOT/'reports/source_snapshots'/(digest+path.suffix)
+        path = layout_path(name, root=ROOT)
+        snapshot = ROOT/'results/reports/source_snapshots'/(digest+path.suffix)
         if not snapshot.exists():
             snapshot.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, snapshot)
@@ -84,10 +85,10 @@ def verify_sealed_release(root):
     if not file.exists(): return []
     archived = []
     for name, expected in read_json(file)['artifacts'].items():
-        path = ROOT/name
+        path = layout_path(name, root=ROOT)
         if path.is_file() and sha(path) == expected: continue
-        eligible = name.startswith('pr02/') or name == 'README.md'
-        snapshot = ROOT/'reports/release_snapshots'/(expected+path.suffix)
+        eligible = name.startswith(('pr02/', 'scripts/', 'experiments/scripts/')) or name == 'README.md'
+        snapshot = ROOT/'results/reports/source_snapshots'/(expected+path.suffix)
         require(eligible and snapshot.is_file() and sha(snapshot) == expected, 'Release artifact mismatch: '+name)
         archived.append(name)
     return archived
@@ -103,9 +104,9 @@ def completed(directory, cfg=None, protocol=None, archived_code=False):
         require(path.is_file() and sha(path) == value, 'Changed completed artifact: '+name)
     for field, message in [('upstream', 'upstream'), ('input_hashes', 'source input'), ('code_hashes', 'executed code')]:
         for name, value in meta.get(field, {}).items():
-            path = ROOT/name
+            path = layout_path(name, root=ROOT)
             if field == 'code_hashes' and archived_code and (not path.exists() or sha(path) != value):
-                path = ROOT/'reports/source_snapshots'/(value+path.suffix)
+                path = ROOT/'results/reports/source_snapshots'/(value+path.suffix)
             require(path.is_file() and sha(path) == value, 'Changed '+message+'; use a new run: '+name)
     if cfg is not None:
         require(meta.get('config_sha256') == config_digest(cfg), 'Effective config changed; use a new run')
@@ -125,7 +126,7 @@ def initialize(cfg, protocol):
     rows, _ = load(cfg)
     train = [r for r in rows if r['split'] == 'train']
     val = [r for r in rows if r['split'] == 'val']
-    old_ids = read_table(ROOT/'runs'/cfg['runs']['explain']/'sample_ids.tsv')
+    old_ids = read_table(ROOT/'results/runs'/cfg['runs']['explain']/'sample_ids.tsv')
     require({r['sample_id'] for r in old_ids} <= {r['sample_id'] for r in val}, 'Attribution cohort mismatch')
     require(protocol['attribution_train_n'] <= len(train) and protocol['attribution_val_n'] <= len(val), 'Attribution cohort too large')
     rng = np.random.default_rng(seeds(protocol)[0])
@@ -134,7 +135,7 @@ def initialize(cfg, protocol):
         old_ids = [dict(sample_id=val[i]['sample_id']) for i in sorted(rng.choice(len(val), protocol['attribution_val_n'], replace=False))]
     write_table(directory/'attribution_train_ids.tsv', [dict(sample_id=train[i]['sample_id']) for i in ids])
     write_table(directory/'attribution_val_ids.tsv', old_ids)
-    target_split = read_table(ROOT/'runs'/cfg['runs']['transfer']/'target_split.tsv')
+    target_split = read_table(ROOT/'results/runs'/cfg['runs']['transfer']/'target_split.tsv')
     write_table(directory/'target_split.tsv', target_split)
     write_json(directory/'protocol.json', protocol)
     write_json(directory/'source_audit.json', dict(
@@ -234,10 +235,10 @@ def evaluate(cfg, protocol):
     directory.mkdir(parents=True, exist_ok=True)
     rows, _ = load(cfg); train_y = np.array([float(r['target_log10']) for r in rows if r['split'] == 'train'])
     thresholds = np.quantile(train_y, [1/3, 2/3]); selected = read_json(root/'cnn/selected_model.json')
-    sources = [('knn', None, ROOT/'runs'/cfg['runs']['knn']),
+    sources = [('knn', None, ROOT/'results/runs'/cfg['runs']['knn']),
                ('ridge', None, root/'ml/ridge'), ('linear_svr', None, root/'ml/svr'),
-               ('dnabert2_ridge', None, root/'ml/dnabert2'), ('thermo', None, ROOT/'runs'/cfg['runs']['thermo'])]
-    sources += [('cnn', seed, ROOT/selected['runs'][str(seed)]) for seed in seeds(protocol)]
+               ('dnabert2_ridge', None, root/'ml/dnabert2'), ('thermo', None, ROOT/'results/runs'/cfg['runs']['thermo'])]
+    sources += [('cnn', seed, layout_path(selected['runs'][str(seed)], root=ROOT)) for seed in seeds(protocol)]
     scores = []; groups = []; coverage = []; used_ids = []; exports = []; upstream = []
     for subset in ('train', 'val'):
         truth = [r for r in rows if r['split'] == subset]; y = np.array([float(r['target_log10']) for r in truth])

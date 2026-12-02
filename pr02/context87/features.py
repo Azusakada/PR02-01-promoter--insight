@@ -11,7 +11,7 @@ from .data import ROOT, require, sequence_check
 
 @lru_cache(maxsize=1)
 def calculator_module():
-    path=ROOT/'thermo/tools/regseq2/promoter_calculator.py'
+    path=ROOT/'models/thermo/tools/regseq2/promoter_calculator.py'
     spec=importlib.util.spec_from_file_location('context87_promoter_calculator',path)
     module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     return module

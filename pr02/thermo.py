@@ -9,7 +9,7 @@ from .common import (ROOT, DATA, SPLITS, artifact, load_bundle, prediction_base,
                      run_dir, relative, v, write_json, write_manifest, write_table)
 from .metrics import metric_rows
 
-INPUTS = ROOT/'thermo/input/calculator_inputs_both_strands_v2.tsv'
+INPUTS = ROOT/'models/thermo/input/calculator_inputs_both_strands_v2.tsv'
 METHOD = 'thermo_regseq2'
 
 
@@ -78,9 +78,9 @@ def run(run_id='thermo_regseq2_integrated_20261002_v2'):
     master = {r['sample_id']:r for r in samples}
     v.require(len(inputs)==len(master) and {r['sample_id'] for r in inputs}==set(master), 'Incomplete thermo requests')
     subset_map = {r['sample_id']:sub for sub,rs in groups.items() for r in rs}
-    context = {r['sample_id']:r for r in read_table(ROOT/'thermo/input/context_map.tsv',delimiter='\t')}
+    context = {r['sample_id']:r for r in read_table(ROOT/'models/thermo/input/context_map.tsv',delimiter='\t')}
     output = run_dir(run_id)
-    sys.path.insert(0,str(ROOT/'thermo/tools/regseq2'))
+    sys.path.insert(0,str(ROOT/'models/thermo/tools/regseq2'))
     from promoter_calculator import Promoter_Calculator
     calculator = Promoter_Calculator()
     raw_rows, failures = [], []
@@ -144,8 +144,8 @@ def run(run_id='thermo_regseq2_integrated_20261002_v2'):
     artifacts.extend([artifact('metrics',output/'metrics.csv'),artifact('coverage',output/'coverage_summary.csv')])
     parameters = dict(input_mode='recovered_context',both_strands=True,selection='minimum dG_total among all (strand,TSS) states',
                       context_match_counts={kind:sum(r['match_status']==kind for r in context.values()) for kind in ['found','ambiguous','not_found']},
-                      tool_coefficient_sha256=v.sha256(ROOT/'thermo/tools/regseq2/free_energy_coeffs.npy'),
-                      tool_intercept_sha256=v.sha256(ROOT/'thermo/tools/regseq2/model_intercept.npy'),
+                      tool_coefficient_sha256=v.sha256(ROOT/'models/thermo/tools/regseq2/free_energy_coeffs.npy'),
+                      tool_intercept_sha256=v.sha256(ROOT/'models/thermo/tools/regseq2/model_intercept.npy'),
                       test_metrics_enabled=False,elapsed_seconds=time.perf_counter()-start)
     write_json(output/'config.json',parameters)
     artifacts.append(artifact('config',output/'config.json'))

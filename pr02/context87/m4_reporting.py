@@ -1,5 +1,6 @@
 """Figures and source-linked narrative generated from completed M4 tables."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -41,10 +42,10 @@ def figures(cfg, protocol):
     axes[0].set_xticks(range(len(protocol['cnn_configurations'])), protocol['cnn_configurations']); axes[0].set(ylabel='Validation RMSE (log10)', title='All predeclared CNN configurations')
     selected = read_json(root/'cnn/selected_model.json')
     for i, seed in enumerate(seeds(protocol)):
-        history = read_table(ROOT/selected['runs'][str(seed)]/'training_history.csv')
+        history = read_table(layout_path(selected['runs'][str(seed)], root=ROOT)/'training_history.csv')
         axes[1].plot([int(r['epoch']) for r in history], [float(r['val_mse']) for r in history], color=COLORS[i%len(COLORS)], label=str(seed))
     axes[1].set(xlabel='Epoch', ylabel='Validation MSE (train min-max scale)', title='Selected configuration: '+selected['condition']); axes[1].legend(fontsize=9)
-    save('02_cnn_stability', fig, ['cnn/search.csv']+[str((ROOT/selected['runs'][str(seed)]/'training_history.csv').relative_to(root)) for seed in seeds(protocol)], '配置与种子按本次协议完整比较；代表模型固定采用协议第一个种子。')
+    save('02_cnn_stability', fig, ['cnn/search.csv']+[str((layout_path(selected['runs'][str(seed)], root=ROOT)/'training_history.csv').relative_to(root)) for seed in seeds(protocol)], '配置与种子按本次协议完整比较；代表模型固定采用协议第一个种子。')
     overlap = read_table(root/'explanation_analysis/overlap_summary.csv'); fig, axes = plt.subplots(2, 2, figsize=(11, 8))
     for ax, (method, status) in zip(axes.flat, [(m, s) for m in ['integrated_gradients', 'ism_mean_absolute'] for s in ['canonical_window_assumption', 'model_inferred']]):
         rr = [r for r in overlap if r['method'] == method and r['annotation_status'] == status and r['top_k'] == '5']
@@ -100,5 +101,5 @@ def acknowledge(cfg, protocol, reviewed):
         row['visual_review'] = 'reviewed'
     old = read_json(directory/'run_manifest.json')
     write_json(file, meta)
-    finish(directory, cfg, dict(n_figures=len(reviewed), visual_review='reviewed'), [ROOT/p for p in old['upstream']])
+    finish(directory, cfg, dict(n_figures=len(reviewed), visual_review='reviewed'), [layout_path(p, root=ROOT) for p in old['upstream']])
     return dict(status='reviewed', figure_ids=reviewed)

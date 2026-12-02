@@ -1,5 +1,6 @@
 """Eight predeclared cross-species conditions on the frozen grouped target split."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import joblib
 import numpy as np
 from scipy.stats import spearmanr
@@ -24,7 +25,7 @@ def run(cfg, protocol):
     y = np.array([float(r['target_log10']) for r in rows]); test = assignment == 'test'; val = assignment == 'val'
     sequences = [r['sequence'] for r in rows]; saved = joblib.load(root/'ml/ridge/model.joblib')
     kmer = kmers(sequences, saved['parameters']['k']).astype(np.float32)
-    selected = read_json(root/'cnn/selected_model.json'); model, transform = load_model(ROOT/selected['representative_run'], length=61)
+    selected = read_json(root/'cnn/selected_model.json'); model, transform = load_model(layout_path(selected['representative_run'], root=ROOT), length=61)
     xcnn = encode(sequences, 61); frozen = embedding(model, xcnn)
     zero_cnn = transform['min_log10']+(transform['max_log10']-transform['min_log10'])*cnn_predict(model, xcnn)
     conditions = [('zero_shot_ridge', 0, saved['model'].predict(kmer), 'source_label_scale'),
@@ -60,5 +61,5 @@ def run(cfg, protocol):
         scale_interpretation='zero-shot Spearman primary; MAE/RMSE/R2 diagnostic because source/target assay units are not established',
         test_history='Target test already used in earlier project experiments; extension of the same benchmark, not first blind evaluation'))
     finish(directory, cfg, dict(n_conditions=8, source_test_evaluated=False, target_test_evaluated=True),
-           [root/'protocol/target_split.tsv', root/'ml/ridge/model.joblib', ROOT/selected['representative_run']/'model.pt'])
+           [root/'protocol/target_split.tsv', root/'ml/ridge/model.joblib', layout_path(selected['representative_run'], root=ROOT)/'model.pt'])
     return directory

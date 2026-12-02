@@ -12,7 +12,7 @@ from .common import (ROOT, DATA, SPLITS, TRANSFORM, artifact, fresh_dir, label,
                      read_json, resolve, v, write_json, write_table)
 from api_contract import DatasetBundle, SplitBundle
 
-PROFILE = ROOT/'configs/data_ecoli50_v1.json'
+PROFILE = ROOT/'experiments/configs/data_ecoli50_v1.json'
 RAW = ROOT/'data/raw_ecoli50'
 
 

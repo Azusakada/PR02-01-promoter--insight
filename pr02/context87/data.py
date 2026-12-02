@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import csv
 import gzip
 import hashlib
@@ -92,7 +93,7 @@ def reference_hits(genome,sequences):
 def source_check(full=True):
     profile=read_json(BASE/'source_manifest.json')
     for name,expected in profile['sha256'].items():
-        require(sha(ROOT/name)==expected,'Source hash mismatch: '+name)
+        require(sha(layout_path(name, root=ROOT))==expected,'Source hash mismatch: '+name)
     recs=records()
     original=np.load(ROOT/'data/raw_ecoli50/promoter.npy',allow_pickle=False)
     labels=np.load(ROOT/'data/raw_ecoli50/gene_expression.npy',allow_pickle=False)
@@ -170,9 +171,9 @@ def build(output=BASE, verify=True):
 
 def load(cfg=None):
     cfg=cfg or read_json(ROOT/'project_config.json')
-    rows=read_table(ROOT/cfg['samples'])
-    splits=read_table(ROOT/cfg['splits'])
-    transform=read_json(ROOT/cfg['label_transform'])
+    rows=read_table(layout_path(cfg['samples'], root=ROOT))
+    splits=read_table(layout_path(cfg['splits'], root=ROOT))
+    transform=read_json(layout_path(cfg['label_transform'], root=ROOT))
     require(cfg['schema_version']=='3.0.0' and cfg['test_metrics_enabled'] is False,'Invalid context workflow configuration')
     require(cfg['sequence_length']==87 and cfg['tss_index_0based']==67,'Verified context uses length 87, TSS index 67')
     ids=[r['sample_id'] for r in rows]

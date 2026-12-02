@@ -1,5 +1,6 @@
 """IG/ISM explanation of the fixed representative CNN, plus training-only recipes."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import json
 import numpy as np
 
@@ -37,7 +38,7 @@ def run(cfg, protocol):
     directory.mkdir(parents=True, exist_ok=True)
     rows, _ = load(cfg); master = {r['sample_id']: r for r in rows}
     selected = read_json(root/'cnn/selected_model.json')
-    source = ROOT/selected['representative_run']; model = log_model(source)
+    source = layout_path(selected['representative_run'], root=ROOT); model = log_model(source)
     val_rows = [master[r['sample_id']] for r in read_table(root/'protocol/attribution_val_ids.tsv')]
     x = encode([r['sequence'] for r in val_rows], 87)
     ig, errors = integrated_gradients(model, x, protocol['ig_steps'])
@@ -79,7 +80,7 @@ def run(cfg, protocol):
         guided = root/f'guided_s{seed}'
         if completed(guided, cfg, protocol): continue
         guided.mkdir(parents=True, exist_ok=True)
-        model = log_model(ROOT/selected['runs'][str(seed)])
+        model = log_model(layout_path(selected['runs'][str(seed)], root=ROOT))
         train_attr, train_errors = integrated_gradients(model, encode([r['sequence'] for r in train_rows], 87), protocol['ig_steps'])
         ranking = sorted(REGIONS, key=lambda name: (-float(np.abs(train_attr[:, slice(*REGIONS[name])]).mean()), list(REGIONS).index(name)))
         chosen = ranking[:2]

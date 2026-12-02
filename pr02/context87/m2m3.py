@@ -1,6 +1,7 @@
 """Supplementary M2/M3 analysis of frozen v3 inputs; never trains a model."""
 from __future__ import annotations
 
+from pr02.paths import relocated_hashes, repo_path as layout_path
 import importlib.metadata
 import io
 import itertools
@@ -35,7 +36,7 @@ COLORS = ['#386cb0', '#45a37a', '#e18b35', '#8a6fb0', '#c95959']
 
 def repo_path(value):
     p = Path(value)
-    p = (ROOT / p).resolve() if not p.is_absolute() else p.resolve()
+    p = (layout_path(p, root=ROOT)).resolve() if not p.is_absolute() else p.resolve()
     require(p.is_relative_to(ROOT), 'Path must remain inside repository')
     return p
 
@@ -97,7 +98,7 @@ def check_predictions(frame, data, cfg, method, subset='val'):
 
 
 def inputs(cfg):
-    files = [ROOT/cfg[k] for k in ['samples', 'splits', 'label_transform']]
+    files = [layout_path(cfg[k], root=ROOT) for k in ['samples', 'splits', 'label_transform']]
     files += [path(cfg, method)/'predictions_val.csv' for method in METHODS]
     files += [path(cfg, 'thermo')/'states.jsonl', ROOT/'data/03_Ecoli_strength87/source_manifest.json',
               ROOT/'data/03_Ecoli_strength87/data_manifest.json']
@@ -462,7 +463,7 @@ def update_artifacts(output, meta):
 
 def independent_numeric_check(cfg, output):
     """Second calculation: scalar sums/rank Pearson, not the producer's metric helper."""
-    samples = pd.read_csv(ROOT/cfg['samples'], sep='\t').set_index('sample_id')
+    samples = pd.read_csv(layout_path(cfg['samples'], root=ROOT), sep='\t').set_index('sample_id')
     predictions = {m: pd.read_csv(path(cfg, m)/'predictions_val.csv').set_index('sample_id') for m in METHODS}
     ids = pd.read_csv(output/'source_tables/evaluation_ids.csv')
     stored = pd.read_csv(output/'source_tables/metrics.csv')
@@ -533,7 +534,7 @@ def independent_numeric_check(cfg, output):
 
 def analyze(cfg, output=DEFAULT_OUTPUT):
     output = repo_path(output)
-    require(output.is_relative_to(ROOT/'runs') and output != ROOT/'runs', 'Analysis output must be a named run under runs/')
+    require(output.is_relative_to(ROOT/'results/runs') and output != ROOT/'results/runs', 'Analysis output must be a named run under runs/')
     # Validate all inputs before allocating the final run directory.
     proof = validate(cfg)
     before = inputs(cfg)
@@ -572,13 +573,13 @@ def verify(cfg, output=DEFAULT_OUTPUT, visual=False):
     """Read-only: recompute all tables from frozen inputs and check saved evidence."""
     output = repo_path(output); meta = read_json(output/'run_manifest.json')
     validate(cfg)
-    require(meta['schema_version'] == '3.0.0' and meta['config'] == cfg and meta['input_hashes'] == inputs(cfg), 'Analysis config/input binding changed')
+    require(meta['schema_version'] == '3.0.0' and meta['config'] == cfg and relocated_hashes(meta['input_hashes']) == inputs(cfg), 'Analysis config/input binding changed')
     require(meta['fit_subsets'] == meta['selection_subsets'] == [] and meta['evaluation_subsets'] == ['val']
             and meta['test_metrics_enabled'] is False, 'Analysis changed fit/test policy')
     for name, expected in meta['code_hashes'].items():
-        current = ROOT/name
+        current = layout_path(name, root=ROOT)
         if sha(current) != expected:
-            snapshot = ROOT/'reports/source_snapshots'/(expected+current.suffix)
+            snapshot = ROOT/'results/reports/source_snapshots'/(expected+current.suffix)
             require(snapshot.is_file() and sha(snapshot) == expected, 'Missing executed source snapshot: '+name)
     for name, expected in meta['artifacts'].items():
         file = (output/name).resolve(); require(file.is_relative_to(output) and sha(file) == expected, 'Artifact changed: '+name)

@@ -45,7 +45,7 @@ def run(paths,run_id='comparison_val_integrated_20261002_v2'):
     write_table(output/'coverage_summary.csv',coverage)
     write_table(output/'common_eval_ids.tsv',[{'sample_id':s} for s in common],delimiter='\t')
     write_table(output/'comparison_predictions.csv',joined)
-    context_path = ROOT/'thermo/input/context_map.tsv'
+    context_path = ROOT/'models/thermo/input/context_map.tsv'
     unique = {r['sample_id'] for r in read_table(context_path,delimiter='\t') if r['match_status']=='found'} & common_set
     unique_id = comparison_id(frames,paths,unique,kind='unique_context')
     unique_metrics = [m for rows in frames for m in metric_rows(rows,'val',comparison_set_id=unique_id,common_ids=unique)]

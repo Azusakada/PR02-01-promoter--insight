@@ -1,5 +1,6 @@
 """Pre-saved mutation designs, local direction tests and fixed-TSS PC comparison."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import json
 import numpy as np
 from .data import ROOT, load, read_json, read_table, require, sha, write_json, write_table
@@ -56,7 +57,7 @@ def run(cfg, protocol):
     else: write_table(directory/'mutation_design.csv', design)
     write_json(directory/'design_frozen.json', dict(design_sha256=sha(directory/'mutation_design.csv'), n_mutants=len(design),
                amplitude_count=30*len(scores), single_direction_count=15*len(scores), frozen_before_predictions=True))
-    selected = read_json(root/'cnn/selected_model.json'); model = log_model(ROOT/selected['representative_run'])
+    selected = read_json(root/'cnn/selected_model.json'); model = log_model(layout_path(selected['representative_run'], root=ROOT))
     unique = sorted({r['mutant_sequence'] for r in design})
     cnn_values = cnn_predict(model, encode(unique, 87)); cnn_map = dict(zip(unique, map(float, cnn_values)))
     print('M4 fixed-TSS thermodynamics for', len(unique), 'unique mutants', flush=True)
@@ -70,8 +71,8 @@ def run(cfg, protocol):
         require([r['mutant_sequence'] for r in states] == unique, 'Cached mutant PC identities differ')
     thermo = {seq: float(state['Tx_rate']) for seq, state in zip(unique, states)}
     wild = dict(zip(scores, map(float, cnn_predict(model, encode([master[sid]['sequence'] for sid in scores], 87)))))
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: original = {r['sample_id']: float(r['Tx_rate']) for r in map(json.loads, f)}
-    calibration = read_json(ROOT/'runs'/cfg['runs']['thermo']/'calibration.json')
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: original = {r['sample_id']: float(r['Tx_rate']) for r in map(json.loads, f)}
+    calibration = read_json(ROOT/'results/runs'/cfg['runs']['thermo']/'calibration.json')
     predictions = []
     for r in design:
         sid = r['sample_id']; p = cnn_map[r['mutant_sequence']]; w = wild[sid]
@@ -130,5 +131,5 @@ def run(cfg, protocol):
     write_table(directory/'disagreement_cases.csv', cases)
     finish(directory, cfg, dict(n_parent=len(scores), n_mutants=len(design), fixed_tss=67, direction_threshold_log10=protocol['mutation_direction_threshold_log10'],
         interpretation='local linear explanation consistency and cross-model comparison; no experimentally measured mutant outcome'),
-        [file, root/'attribution/attributions.tsv', ROOT/selected['representative_run']/'model.pt'])
+        [file, root/'attribution/attributions.tsv', layout_path(selected['representative_run'], root=ROOT)/'model.pt'])
     return directory

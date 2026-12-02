@@ -1,6 +1,7 @@
 """Across-checkpoint explanation stability and repeated target training-group draws."""
 from __future__ import annotations
 
+from pr02.paths import repo_path as layout_path
 import itertools
 import json
 import joblib
@@ -28,7 +29,7 @@ def attribution(cfg, protocol):
     ids=[r['sample_id'] for r in read_table(old/'protocol/attribution_val_ids.tsv')]
     require(all(master[sid]['split']=='val' for sid in ids),'Stability cohort is not validation')
     selected=read_json(old/'cnn/selected_model.json');sequences=[master[sid]['sequence'] for sid in ids];x=encode(sequences,87)
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:states={r['sample_id']:r for r in map(json.loads,f)}
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f:states={r['sample_id']:r for r in map(json.loads,f)}
     values={};output=[];errors_out=[];overlap=[];pairwise=[];region_summary=[]
     methods=['integrated_gradients','ism_mean_absolute']
     for seed in seeds(protocol):
@@ -38,7 +39,7 @@ def attribution(cfg, protocol):
                 require(z['sample_ids'].tolist()==ids,'Stability ID order changed')
                 ig=z['ig'];ism=z['ism'];errors=z['errors']
         else:
-            folder.mkdir(parents=True,exist_ok=True);model=log_model(ROOT/selected['runs'][str(seed)])
+            folder.mkdir(parents=True,exist_ok=True);model=log_model(layout_path(selected['runs'][str(seed)], root=ROOT))
             ig,errors=integrated_gradients(model,x,protocol['ig_steps']);ism=[]
             wild=cnn_predict(model,x)
             for i,sequence in enumerate(sequences):
@@ -46,7 +47,7 @@ def attribution(cfg, protocol):
                 delta=cnn_predict(model,encode(mutants,87))-wild[i];ism.append(np.abs(delta.reshape(87,3)).mean(1))
             ism=np.asarray(ism)
             np.savez_compressed(folder/'scores.npz',ig=ig,ism=ism,errors=errors,sample_ids=np.array(ids))
-            finish(folder,cfg,dict(seed=seed,n_parent=len(ids)),[ROOT/selected['runs'][str(seed)]/'model.pt',old/'protocol/attribution_val_ids.tsv'])
+            finish(folder,cfg,dict(seed=seed,n_parent=len(ids)),[layout_path(selected['runs'][str(seed)], root=ROOT)/'model.pt',old/'protocol/attribution_val_ids.tsv'])
         print('Attribution stability seed',seed,'IG max error',float(np.abs(errors).max()),flush=True)
         for i,sid in enumerate(ids):
             errors_out.append(dict(sample_id=sid,seed=seed,completeness_error_log10=float(errors[i])))
@@ -108,7 +109,7 @@ def transfer(cfg,protocol):
     require(all(not group_sets[a]&group_sets[b] for a,b in [('train','val'),('train','test'),('val','test')]),'Target sequence leakage')
     source=joblib.load(root/'regularization/kmer_ridge/model.joblib')
     k=read_json(old/'ml/ridge/selected_parameters.json')['k'];xk=kmers([r['sequence'] for r in rows],k).astype(np.float32)
-    selected=read_json(old/'cnn/selected_model.json');model,t=load_model(ROOT/selected['representative_run'],61)
+    selected=read_json(old/'cnn/selected_model.json');model,t=load_model(layout_path(selected['representative_run'], root=ROOT),61)
     encoded=encode([r['sequence'] for r in rows],61);xc=embedding(model,encoded)
     zero=[('zero_shot_ridge',source.predict(xk)),('zero_shot_cnn',t['min_log10']+(t['max_log10']-t['min_log10'])*cnn_predict(model,encoded))]
     predictions=[];records=[];all_search=[]
@@ -147,5 +148,5 @@ def transfer(cfg,protocol):
         target_test_history='Previously observed target test reused; all predeclared draws retained, none selected by test score',
         primary_metric='Spearman; source/target units unknown; absolute scale errors diagnostic only',
         uncertainty='Training-draw SD and conditional test-group bootstrap are reported separately; neither is external assay uncertainty'),
-        [old/'protocol/target_split.tsv',root/'regularization/kmer_ridge/model.joblib',ROOT/selected['representative_run']/'model.pt'])
+        [old/'protocol/target_split.tsv',root/'regularization/kmer_ridge/model.joblib',layout_path(selected['representative_run'], root=ROOT)/'model.pt'])
     return directory

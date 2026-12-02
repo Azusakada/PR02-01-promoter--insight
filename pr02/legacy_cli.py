@@ -69,7 +69,7 @@ def main(argv=None):
             # Preflight all destinations before any work. No partly overwritten rerun.
             import yaml
             cnn = yaml.safe_load(resolve(cfg['cnn_config']).read_text(encoding='utf-8'))
-            destinations = [ROOT/'runs'/r for r in cfg['runs'].values()]+[resolve(cnn['output_dir'])]
+            destinations = [ROOT/'results/runs'/r for r in cfg['runs'].values()]+[resolve(cnn['output_dir'])]
             if 'analysis_runs' in cfg: destinations.append(resolve(cfg['analysis_runs']['errors']))
             for path in destinations:
                 v.require(not path.exists() or not any(path.iterdir()),f'Use new run IDs; existing output: {path}')
@@ -78,7 +78,7 @@ def main(argv=None):
             if 'ridge' in cfg['runs']:
                 from .kmer import run as kmer
                 kmer(cfg['runs']['ridge'],cfg['runs']['svr'])
-            subprocess.run([sys.executable,str(ROOT/'CNN/run_cnn.py'),'train','--config',str(resolve(cfg['cnn_config']))],cwd=ROOT,check=True)
+            subprocess.run([sys.executable,str(ROOT/'models/CNN/run_cnn.py'),'train','--config',str(resolve(cfg['cnn_config']))],cwd=ROOT,check=True)
             evaluate([resolve(p) for p in cfg['validation_predictions']],cfg['runs']['comparison'])
             if 'analysis_runs' in cfg:
                 from .analysis import run as analyze

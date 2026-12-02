@@ -12,7 +12,7 @@ from .common import (ROOT, DATA, SPLITS, TRANSFORM, artifact, load_bundle, predi
 from .metrics import metric_rows
 
 FEATURES = ['gc_content','at_content','gc_skew','at_skew','melting_temp','bendability','stacking_energy','entropy']
-FEATURE_FILE = ROOT/'KNN/input/promoter_physicochemical.csv'
+FEATURE_FILE = ROOT/'models/KNN/input/promoter_physicochemical.csv'
 METHOD = 'knn_physchem_full'
 
 
@@ -32,8 +32,8 @@ def feature_map(samples):
 def run(run_id='knn_physchem_integrated_20261002_v2'):
     samples,groups,transform = load_bundle()
     mapped = feature_map(samples)
-    old_config = ROOT/'KNN/results/knn_ecoli_full_config.json'
-    search = ROOT/'KNN/results/hyperparameter_search.csv'
+    old_config = ROOT/'models/KNN/results/knn_ecoli_full_config.json'
+    search = ROOT/'models/KNN/results/hyperparameter_search.csv'
     selected = read_json(old_config)
     k = selected['best_k']
     v.require(type(k) is int and 0<k<=len(groups['train']), 'Invalid published k')

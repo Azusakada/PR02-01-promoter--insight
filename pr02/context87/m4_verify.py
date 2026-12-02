@@ -1,5 +1,6 @@
 """Independent reload, provenance, coordinate and statistical checks for M4."""
 from __future__ import annotations
+from pr02.paths import repo_path as layout_path
 import json
 import joblib
 import numpy as np
@@ -22,10 +23,10 @@ def verify(cfg, protocol, visual=True):
         meta = read_json(file)
         require(meta['source_test_evaluated'] is False, 'Source test scoring enabled')
         for name, expected in meta['artifacts'].items(): require(sha(file.parent/name) == expected, 'Artifact mismatch: '+str(file.parent/name))
-        for name, expected in meta['upstream'].items(): require(sha(ROOT/name) == expected, 'Upstream mismatch: '+name)
+        for name, expected in meta['upstream'].items(): require(sha(layout_path(name, root=ROOT)) == expected, 'Upstream mismatch: '+name)
         for name, expected in meta['code_hashes'].items():
-            if sha(ROOT/name) != expected:
-                snapshot = ROOT/'reports/source_snapshots'/(expected+'.py')
+            if sha(layout_path(name, root=ROOT)) != expected:
+                snapshot = ROOT/'results/reports/source_snapshots'/(expected+'.py')
                 require(snapshot.exists() and sha(snapshot) == expected, 'Missing executed source snapshot: '+name)
     checks.append('all_manifest_artifact_upstream_and_executed_code_hashes')
     def prediction_match(directory, p):
@@ -64,7 +65,7 @@ def verify(cfg, protocol, visual=True):
         expected,_=guided_features(seq,recipe['selected_regions'])
         xguided=read_bundle(guided,ids);require(np.allclose(expected,xguided),'Guided features mismatch')
         cnn=read_bundle(root/f'cnn/features_s{seed}',ids)
-        model,_=load_model(ROOT/selected['runs'][str(seed)])
+        model,_=load_model(layout_path(selected['runs'][str(seed)], root=ROOT))
         require(np.allclose(cnn[:8],embedding(model,encode(seq[:8],87)),atol=1e-6),'CNN feature extraction mismatch')
         for stage,parts in [('A0',[kmer]),('A1',[kmer,cnn]),('A2',[kmer,cnn,dna]),('A3',[kmer,cnn,dna,xguided])]:
             if stage=='A0' and seed!=seeds(protocol)[0]:continue
@@ -89,14 +90,14 @@ def verify(cfg, protocol, visual=True):
         changed=[i for i,(a,b) in enumerate(zip(r['wild_type_sequence'],r['mutant_sequence'])) if a!=b]
         require(changed==sorted(json.loads(r['positions_0based'])) and len(changed)==int(r['k']) and len(r['mutant_sequence'])==87,'Mutation coordinate mismatch')
     from .m4_attribution import log_model
-    model=log_model(ROOT/selected['representative_run'])
+    model=log_model(layout_path(selected['representative_run'], root=ROOT))
     wild=cnn_predict(model,encode([r['wild_type_sequence'] for r in design],87)); mutant=cnn_predict(model,encode([r['mutant_sequence'] for r in design],87))
     require(np.allclose(mutant-wild,[float(r['delta_log10']) for r in pred],atol=2e-6),'Mutation CNN delta mismatch')
     require(sum(r['experiment_type']=='amplitude' for r in design)==30*protocol['attribution_val_n'] and sum(r['experiment_type']=='single_direction' for r in design)==15*protocol['attribution_val_n'],'Mutation condition counts mismatch')
     # Independently recompute PC states for evenly spaced variants rather than trust exported deltas.
     chosen=np.linspace(0,len(design)-1,12,dtype=int);states=thermal_states([design[i]['mutant_sequence'] for i in chosen])
-    calibration=read_json(ROOT/'runs'/cfg['runs']['thermo']/'calibration.json')
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: original={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
+    calibration=read_json(ROOT/'results/runs'/cfg['runs']['thermo']/'calibration.json')
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: original={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
     for index,state in zip(chosen,states):
         expected=calibration['coef_a']*np.log10(state['Tx_rate']/original[design[index]['sample_id']])
         require(np.isclose(expected,float(pred[index]['thermo_delta_log10']),atol=1e-10),'Mutant thermodynamic delta mismatch')
@@ -109,7 +110,7 @@ def verify(cfg, protocol, visual=True):
         require(np.isclose(np.mean([r['actual_direction']==r['expected_direction'] for r in rr]),float(summary['cnn_agreement'])),'Direction agreement mismatch')
     checks.append('mutation_direction_summaries_independently_recomputed')
     target=read_table(TARGET/'samples.tsv'); split=read_table(root/'transfer/target_split.tsv')
-    require(split==read_table(ROOT/'runs'/cfg['runs']['transfer']/'target_split.tsv'),'Target split was changed')
+    require(split==read_table(ROOT/'results/runs'/cfg['runs']['transfer']/'target_split.tsv'),'Target split was changed')
     train_ids={r['sample_id'] for r in split if r['split']=='train'}
     for file in (root/'transfer').glob('*_fit_ids.tsv'):require({r['sample_id'] for r in read_table(file)}<=train_ids,'Target fit leakage')
     tp=read_table(root/'transfer/predictions.csv');require(len(read_table(root/'transfer/transfer_metrics.csv'))==8,'Missing transfer conditions')
@@ -119,7 +120,7 @@ def verify(cfg, protocol, visual=True):
         for key,value in actual.items():require(np.isclose(value,float(summary[key]),atol=1e-10),'Transfer score mismatch')
     saved=joblib.load(root/'ml/ridge/model.joblib');target_sequences=[r['sequence'] for r in target]
     xk=kmers(target_sequences,saved['parameters']['k']).astype(np.float32)
-    target_cnn,transform=load_model(ROOT/selected['representative_run'],length=61);encoded=encode(target_sequences,61)
+    target_cnn,transform=load_model(layout_path(selected['representative_run'], root=ROOT),length=61);encoded=encode(target_sequences,61)
     xc=embedding(target_cnn,encoded)
     lookup_target={r['sample_id']:i for i,r in enumerate(target)}
     conditions=read_table(root/'transfer/transfer_metrics.csv')
@@ -140,19 +141,19 @@ def verify(cfg, protocol, visual=True):
     checks.append('8_transfer_conditions_reloaded_frozen_group_split_scalers_and_metrics_verified')
     for summary in read_table(root/'evaluation/metrics.csv'):
         if summary['method']=='train_mean':continue
-        out=read_table(ROOT/summary['run_id']/f"predictions_{summary['subset']}.csv")
+        out=read_table(layout_path(summary['run_id'], root=ROOT)/f"predictions_{summary['subset']}.csv")
         actual=metrics([float(r['true_value_log10']) for r in out],[float(r['predicted_value_log10']) for r in out])
         for key,value in actual.items():require(np.isclose(value,float(summary[key]),atol=1e-10),'Unified metric mismatch')
     checks.append('unified_metrics_independently_recomputed')
     figures=read_json(root/'figures/figure_manifest.json')
     for r in figures['figures']:
         require(sha(root/'figures'/r['png'])==r['sha256'],'Figure checksum mismatch')
-        for name,value in r['source_tables'].items():require(sha(ROOT/name)==value,'Figure source mismatch')
+        for name,value in r['source_tables'].items():require(sha(layout_path(name, root=ROOT))==value,'Figure source mismatch')
         if visual:require(r['visual_review']=='reviewed','View and acknowledge every M4 figure before release')
     checks.append('figure_hashes_source_tables_and_visual_review' if visual else 'figure_hashes_source_tables')
-    frozen=ROOT/'reports/M4_FROZEN_INPUTS.json'
+    frozen=ROOT/'results/reports/M4_FROZEN_INPUTS.json'
     if frozen.exists():
-        for name,value in read_json(frozen).items():require(sha(ROOT/name)==value,'Historical artifact changed: '+name)
+        for name,value in read_json(frozen).items():require(sha(layout_path(name, root=ROOT))==value,'Historical artifact changed: '+name)
         checks.append('all_frozen_historical_artifacts_unchanged')
     from .audit import verify as verify_m3
     old=verify_m3(cfg)

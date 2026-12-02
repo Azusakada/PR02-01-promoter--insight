@@ -18,9 +18,9 @@ from .common import (ROOT, DATA, SPLITS, TRANSFORM, artifact, fresh_dir, load_bu
                      v, write_json, write_manifest, write_table)
 from .metrics import metric_rows
 
-FEATURES = ROOT/'Ridge/features'
-SELECTION = ROOT/'Ridge/selection'
-DELIVERY = ROOT/'history/liqihang_delivery_495ee43.zip'
+FEATURES = ROOT/'models/Ridge/features'
+SELECTION = ROOT/'models/Ridge/selection'
+DELIVERY = ROOT/'results/history/liqihang_delivery_495ee43.zip'
 SOURCE_COMMIT = '495ee435774a1eab31bbfb8b1d2aa8f166873b7f'
 SEED = 20260928
 
@@ -80,8 +80,8 @@ def validate_features(directory=FEATURES):
 def check_inputs():
     _,_,transform = load_bundle()
     for name,canonical in [('data_v1.tsv',DATA),('split_manifest.tsv',SPLITS)]:
-        v.require(v.sha256(ROOT/'Ridge/data_snapshot'/name)==v.sha256(canonical), 'Member snapshot differs from canonical '+name)
-    v.require(read_json(ROOT/'Ridge/data_snapshot/label_transform.json')==transform, 'Member transform differs from shared transform')
+        v.require(v.sha256(ROOT/'models/Ridge/data_snapshot'/name)==v.sha256(canonical), 'Member snapshot differs from canonical '+name)
+    v.require(read_json(ROOT/'models/Ridge/data_snapshot/label_transform.json')==transform, 'Member transform differs from shared transform')
     return dict(status='passed',samples_sha256=v.sha256(DATA),splits_sha256=v.sha256(SPLITS),transform_id=transform['transform_id'])
 
 
@@ -165,7 +165,7 @@ def audit_source_delivery():
 
 def run(ridge_run_id,svr_run_id):
     for tag in [ridge_run_id,svr_run_id]:
-        path=resolve(ROOT/'runs'/tag)
+        path=resolve(ROOT/'results/runs'/tag)
         v.require(not path.exists() or not any(path.iterdir()),'Refusing to overwrite run: '+str(path))
     v.require(ridge_run_id!=svr_run_id,'Ridge and SVR must use different run IDs')
     inputs=check_inputs(); features=validate_features(); source=audit_source_delivery()
@@ -228,7 +228,7 @@ def verify_models(cfg,frames):
     validate_features()
     checks=[]
     for kind in ['ridge','svr']:
-        directory=ROOT/'runs'/cfg['runs'][kind]
+        directory=ROOT/'results/runs'/cfg['runs'][kind]
         saved=joblib.load(directory/f'{kind}_model.joblib')
         x,ids=checked_feature(resolve(saved['feature_file']),samples,int(saved['k']))
         positions={sid:i for i,sid in enumerate(ids)}

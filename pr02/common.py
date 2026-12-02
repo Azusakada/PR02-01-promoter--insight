@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data/01_Ecoli_strength/data_v1.tsv'
 SPLITS = ROOT / 'data/01_Ecoli_strength/split_manifest.tsv'
 TRANSFORM = ROOT / 'data/01_Ecoli_strength/label_transform.json'
-CONTRACTS = ROOT / 'contracts/scripts'
+CONTRACTS = ROOT / 'preprocessing/contracts/scripts'
 sys.path.insert(0, str(CONTRACTS))
+from pr02.paths import repo_path as layout_path
 import validate as v
 import label_transform as label
 from api_contract import ModelArtifact, PredictionBundle
@@ -30,7 +31,7 @@ def relative(path):
 
 def resolve(path):
     path = Path(path)
-    path = (ROOT / path if not path.is_absolute() else path).resolve()
+    path = (layout_path(path, root=ROOT) if not path.is_absolute() else path).resolve()
     v.require(path.is_relative_to(ROOT), 'Path must remain inside repository')
     return path
 
@@ -44,7 +45,7 @@ def fresh_dir(path):
 
 def run_dir(run_id):
     v.require(bool(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,100}', run_id)), 'Invalid run_id')
-    return fresh_dir(ROOT / 'runs' / run_id)
+    return fresh_dir(ROOT / 'results/runs' / run_id)
 
 
 def read_json(path):

@@ -135,7 +135,7 @@ def run(cfg, protocol):
         loss=float(np.mean((head.predict(xk[dev])-y[dev])**2)); candidates.append((loss,head,dict(C=c,val_mse_log10=loss)))
     persist('linear_svr','linear_svr',None,xk,min(candidates,key=lambda t:t[0])[1],[c[2] for c in candidates])
     import json
-    with (ROOT/'runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: states={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
+    with (ROOT/'results/runs'/cfg['runs']['thermo']/'states.jsonl').open() as f: states={r['sample_id']:float(r['Tx_rate']) for r in map(json.loads,f)}
     xt=np.array([[np.log10(states[r['sample_id']])] for r in rows]); head=LinearRegression().fit(xt[train],y[train])
     persist('thermo','thermo',None,xt,head,[])
     baseline_prediction=np.full(len(rows),y[train].mean())
